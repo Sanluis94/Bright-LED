@@ -13,6 +13,8 @@ import com.example.projeto_integrador_java.GameDisplay;
 public class Spell extends Circle {
     public static final double SPEED_PIXELS_PER_SECOND = 800.0;
     private static final double MAX_SPEED = SPEED_PIXELS_PER_SECOND / GameLoop.MAX_UPS;
+    private static final int MAX_LIFETIME_TICKS = (int) (3 * GameLoop.MAX_UPS);
+    private int ticksRemaining = MAX_LIFETIME_TICKS;
 
     private Sprite sprite;
     float X;
@@ -36,8 +38,12 @@ public class Spell extends Circle {
     public void update() {
         positionX = positionX + velocityX;
         positionY = positionY + velocityY;
+        ticksRemaining--;
+    }
 
-        }
+    public boolean isExpired() {
+        return ticksRemaining <= 0;
+    }
 
     public void draw(Canvas canvas, GameDisplay gameDisplay){
         X = (int) gameDisplay.gameToDisplayCoordinatesX(positionX);

@@ -237,6 +237,9 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
             }
         }
         
+        // Discard missed projectiles so an extended round does not accumulate them.
+        spellList.removeIf(Spell::isExpired);
+
         // Update gameDisplay so that it's center is set to the new center of the player's 
         // game coordinates
         gameDisplay.update();
