@@ -1,0 +1,15 @@
+# Local SDK configuration
+/local.properties
+
+# Gradle and Android Studio
+.gradle/
+**/build/
+.idea/
+*.iml
+.externalNativeBuild/
+.cxx/
+
+# Signing material
+*.jks
+*.keystore
+/keystore.properties
