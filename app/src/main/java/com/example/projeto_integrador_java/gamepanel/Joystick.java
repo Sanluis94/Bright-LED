@@ -16,10 +16,7 @@ public class Joystick {
 
     private Paint innerCirclePaint;
     private Paint outerCirclePaint;
-    private boolean isPressed = false;
-    private double joystickCenterToTouchDistance;
-    private double actuatorX;
-    private double actuatorY;
+    private volatile JoystickVector actuator = JoystickVector.ZERO;
 
     public Joystick(int centerPositionX, int centerPositionY, int outerCircleRadius, int innerCircleRadius) {
         
@@ -66,50 +63,26 @@ public class Joystick {
     }
 
     private void updateInnerCirclePosition() {
-        innerCircleCenterPositionX = (int) (outerCircleCenterPositionX + actuatorX*outerCircleRadius);
-        innerCircleCenterPositionY = (int) (outerCircleCenterPositionY + actuatorY*outerCircleRadius);
+        JoystickVector input = actuator;
+        innerCircleCenterPositionX = (int) (outerCircleCenterPositionX + input.x * outerCircleRadius);
+        innerCircleCenterPositionY = (int) (outerCircleCenterPositionY + input.y * outerCircleRadius);
     }
 
     public void setActuator(double touchPositionX, double touchPositionY) {
-        double deltaX = touchPositionX - outerCircleCenterPositionX;
-        double deltaY = touchPositionY - outerCircleCenterPositionY;
-        double deltaDistance = Math.sqrt(Math.pow(deltaX, 2) + Math.pow(deltaY, 2));
-
-        if(deltaDistance < outerCircleRadius) {
-            actuatorX = deltaX/outerCircleRadius;
-            actuatorY = deltaY/outerCircleRadius;
-        } else {
-            actuatorX = deltaX/deltaDistance;
-            actuatorY = deltaY/deltaDistance;
-        }
+        actuator = JoystickVector.fromOffset(touchPositionX - outerCircleCenterPositionX,
+                touchPositionY - outerCircleCenterPositionY, outerCircleRadius);
     }
 
     public boolean isPressed(double touchPositionX, double touchPositionY) {
-        joystickCenterToTouchDistance = Math.sqrt(
-            Math.pow(outerCircleCenterPositionX - touchPositionX, 2) +
-            Math.pow(outerCircleCenterPositionY - touchPositionY, 2)
-        );
-        return joystickCenterToTouchDistance < outerCircleRadius;
+        return Math.hypot(outerCircleCenterPositionX - touchPositionX,
+                outerCircleCenterPositionY - touchPositionY) < outerCircleRadius;
     }
 
-    public boolean getIsPressed() {
-        return isPressed;
-    }
-
-    public void setIsPressed(boolean isPressed) {
-        this.isPressed = isPressed;
-    }
-
-    public double getActuatorX() {
-        return actuatorX;
-    }
-
-    public double getActuatorY() {
-        return actuatorY;
+    public JoystickVector getActuator() {
+        return actuator;
     }
 
     public void resetActuator() {
-        actuatorX = 0;
-        actuatorY = 0;
+        actuator = JoystickVector.ZERO;
     }
 }

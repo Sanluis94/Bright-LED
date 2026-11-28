@@ -34,6 +34,7 @@ import com.example.projeto_integrador_java.map.Tilemap;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Game manages all objects in the game and is responsible for updating all states and render all
@@ -42,7 +43,7 @@ import java.util.List;
 public class Game extends SurfaceView implements SurfaceHolder.Callback {
 
     private final Tilemap tilemap;
-    private int joystickPointerId = 0;
+    private int joystickPointerId = -1;
     private final Joystick joystick;
     private final Player player;
     private GameLoop gameLoop;
@@ -50,7 +51,7 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     private boolean activityResumed;
     private List<Enemy> enemyList = new ArrayList<Enemy>();
     private List<Spell> spellList = new ArrayList<Spell>();
-    private int numberOfSpellsToCast = 0;
+    private final AtomicInteger pendingSpells = new AtomicInteger();
     private GameOver gameOver;
     private Performance performance;
     private GameDisplay gameDisplay;
@@ -93,36 +94,37 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     public boolean onTouchEvent(MotionEvent event) {
         gameOver.handleTouchEvent(event);
 
-        // Handle user input touch event actions
+        int actionIndex = event.getActionIndex();
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN:
-                if (joystick.getIsPressed()) {
-                    // Joystick was pressed before this event -> cast spell
-                    numberOfSpellsToCast ++;
-                } else if (joystick.isPressed((double) event.getX(), (double) event.getY())) {
-                    // Joystick is pressed in this event -> setIsPressed(true) and store pointer id
-                    joystickPointerId = event.getPointerId(event.getActionIndex());
-                    joystick.setIsPressed(true);
+                float x = event.getX(actionIndex);
+                float y = event.getY(actionIndex);
+                if (joystickPointerId == -1 && joystick.isPressed(x, y)) {
+                    joystickPointerId = event.getPointerId(actionIndex);
+                    joystick.setActuator(x, y);
                 } else {
-                    // Joystick was not previously, and is not pressed in this event -> cast spell
-                    numberOfSpellsToCast ++;
+                    pendingSpells.updateAndGet(count -> Math.min(count + 1, 8));
                 }
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (joystick.getIsPressed()) {
-                    // Joystick was pressed previously and is now moved
-                    joystick.setActuator((double) event.getX(), (double) event.getY());
+                if (joystickPointerId != -1) {
+                    int index = event.findPointerIndex(joystickPointerId);
+                    if (index == -1) {
+                        releaseJoystick();
+                    } else {
+                        joystick.setActuator(event.getX(index), event.getY(index));
+                    }
                 }
                 return true;
-
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_POINTER_UP:
-                if (joystickPointerId == event.getPointerId(event.getActionIndex())) {
-                    // joystick pointer was let go off -> setIsPressed(false) and resetActuator()
-                    joystick.setIsPressed(false);
-                    joystick.resetActuator();
+                if (joystickPointerId == event.getPointerId(actionIndex)) {
+                    releaseJoystick();
                 }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                releaseJoystick();
                 return true;
         }
 
@@ -145,6 +147,7 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     public void surfaceDestroyed(SurfaceHolder holder) {
         surfaceAvailable = false;
         stopLoop();
+        clearInput();
     }
 
     @Override
@@ -202,9 +205,9 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
         }
 
         // Update states of all spells
-        while (numberOfSpellsToCast > 0) {
+        int casts = pendingSpells.getAndSet(0);
+        for (int i = 0; i < casts; i++) {
             spellList.add(new Spell(getContext(), spriteSheet.getSpellSprite(), player));
-            numberOfSpellsToCast --;
         }
         for (Spell spell : spellList) {
             spell.update();
@@ -247,6 +250,17 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     public void pause() {
         activityResumed = false;
         stopLoop();
+        clearInput();
+    }
+
+    private void clearInput() {
+        releaseJoystick();
+        pendingSpells.set(0);
+    }
+
+    private void releaseJoystick() {
+        joystickPointerId = -1;
+        joystick.resetActuator();
     }
 
     private void startLoopIfReady() {

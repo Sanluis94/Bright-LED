@@ -12,6 +12,7 @@ import com.example.projeto_integrador_java.MainActivity;
 import com.example.projeto_integrador_java.R;
 import com.example.projeto_integrador_java.gamepanel.HealthBar;
 import com.example.projeto_integrador_java.gamepanel.Joystick;
+import com.example.projeto_integrador_java.gamepanel.JoystickVector;
 import com.example.projeto_integrador_java.Utils;
 import com.example.projeto_integrador_java.graphics.Animator;
 
@@ -50,8 +51,9 @@ public class Player extends Circle {
     public void update() {
 
         // Update velocity based on actuator of joystick
-        velocityX = joystick.getActuatorX()*MAX_SPEED;
-        velocityY = joystick.getActuatorY()*MAX_SPEED;
+        JoystickVector input = joystick.getActuator();
+        velocityX = input.x * MAX_SPEED;
+        velocityY = input.y * MAX_SPEED;
 
         // Update position
         positionX += velocityX;
