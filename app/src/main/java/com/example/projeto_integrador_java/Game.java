@@ -46,6 +46,8 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     private final Joystick joystick;
     private final Player player;
     private GameLoop gameLoop;
+    private boolean surfaceAvailable;
+    private boolean activityResumed;
     private List<Enemy> enemyList = new ArrayList<Enemy>();
     private List<Spell> spellList = new ArrayList<Spell>();
     private int numberOfSpellsToCast = 0;
@@ -65,8 +67,6 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
 
         this.mainActivity = mainActivity;
 
-        gameLoop = new GameLoop(this, surfaceHolder);
-
         // Initialize game panels
         gameOver = new GameOver(context);
         joystick = new Joystick(275, 700, 70, 40);
@@ -76,7 +76,7 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
         Animator animator = new Animator(spriteSheet.getPlayerSpriteArray());
         player = new Player(context, joystick, 2*500, 500, 32, animator,mainActivity);
 
-        performance = new Performance(context,gameLoop,mainActivity);
+        performance = new Performance(context, mainActivity);
 
         // Initialize display and center it around the player
         DisplayMetrics displayMetrics = new DisplayMetrics();
@@ -132,12 +132,8 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
         Log.d("Game.java", "surfaceCreated()");
-        if (gameLoop.getState().equals(Thread.State.TERMINATED)) {
-            SurfaceHolder surfaceHolder = getHolder();
-            surfaceHolder.addCallback(this);
-            gameLoop = new GameLoop(this, surfaceHolder);
-        }
-        gameLoop.startLoop();
+        surfaceAvailable = true;
+        startLoopIfReady();
     }
 
     @Override
@@ -147,7 +143,8 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
 
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
-        Log.d("Game.java", "surfaceDestroyed()");
+        surfaceAvailable = false;
+        stopLoop();
     }
 
     @Override
@@ -242,7 +239,28 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
         gameDisplay.update();
     }
 
+    public void resume() {
+        activityResumed = true;
+        startLoopIfReady();
+    }
+
     public void pause() {
-        gameLoop.stopLoop();
+        activityResumed = false;
+        stopLoop();
+    }
+
+    private void startLoopIfReady() {
+        if (activityResumed && surfaceAvailable && gameLoop == null) {
+            gameLoop = new GameLoop(this, getHolder());
+            performance.setGameLoop(gameLoop);
+            gameLoop.startLoop();
+        }
+    }
+
+    private void stopLoop() {
+        if (gameLoop != null) {
+            gameLoop.stopLoop();
+            gameLoop = null;
+        }
     }
 }

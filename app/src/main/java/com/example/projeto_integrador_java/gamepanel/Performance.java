@@ -17,10 +17,13 @@ public class Performance {
     private Context context;
     private MainActivity mainActivity;
 
-    public Performance(Context context, GameLoop gameLoop, MainActivity mainActivity) {
+    public Performance(Context context, MainActivity mainActivity) {
         this.context = context;
-        this.gameLoop = gameLoop;
         this.mainActivity = mainActivity;
+    }
+
+    public void setGameLoop(GameLoop gameLoop) {
+        this.gameLoop = gameLoop;
     }
 
     public void draw(Canvas canvas) {

@@ -1,116 +1,104 @@
 package com.example.projeto_integrador_java;
 
 import android.graphics.Canvas;
-import android.util.Log;
 import android.view.SurfaceHolder;
-public class GameLoop extends Thread{
+
+public class GameLoop extends Thread {
     public static final double MAX_UPS = 30.0;
-    private static final double UPS_PERIOD = 1E+3/MAX_UPS;
+    private static final long TICK_NANOS = Math.round(1_000_000_000d / MAX_UPS);
 
-    private Game game;
-    private SurfaceHolder surfaceHolder;
-
-    private boolean isRunning = false;
-    private double averageUPS;
-    private double averageFPS;
+    private final Game game;
+    private final SurfaceHolder surfaceHolder;
+    private volatile boolean running;
+    private volatile double averageUPS;
+    private volatile double averageFPS;
 
     public GameLoop(Game game, SurfaceHolder surfaceHolder) {
         this.game = game;
         this.surfaceHolder = surfaceHolder;
     }
 
-    public double getAverageUPS() {
-        return averageUPS;
-    }
-
-    public double getAverageFPS() {
-        return averageFPS;
-    }
+    public double getAverageUPS() { return averageUPS; }
+    public double getAverageFPS() { return averageFPS; }
 
     public void startLoop() {
-        Log.d("GameLoop.java", "startLoop()");
-        isRunning = true;
+        running = true;
         start();
     }
 
     @Override
     public void run() {
-        Log.d("GameLoop.java", "run()");
-        super.run();
-
-        // Declare time and cycle count variables
-        int updateCount = 0;
-        int frameCount = 0;
-
-        long startTime;
-        long elapsedTime;
-        long sleepTime;
-
-        // Game loop
-        Canvas canvas = null;
-        startTime = System.currentTimeMillis();
-        while(isRunning) {
-
-            // Try to update and render game
-            try {
-                canvas = surfaceHolder.lockCanvas();
-                synchronized (surfaceHolder) {
-                    game.update();
-                    updateCount++;
-
-                    game.draw(canvas);
-                }
-            } catch (IllegalArgumentException e) {
-                e.printStackTrace();
-            } finally {
-                if(canvas != null) {
-                    try {
-                        surfaceHolder.unlockCanvasAndPost(canvas);
-                        frameCount++;
-					} catch(Exception e) {
-                        e.printStackTrace();
-                    }
-                }
+        long start = System.nanoTime();
+        long nextTick = start;
+        int updates = 0;
+        int frames = 0;
+        while (running) {
+            game.update();
+            updates++;
+            if (drawFrame()) {
+                frames++;
             }
-			
-            // Pause game loop to not exceed target UPS
-            elapsedTime = System.currentTimeMillis() - startTime;
-            sleepTime = (long) (updateCount*UPS_PERIOD - elapsedTime);
-            if(sleepTime > 0) {
+            long now = System.nanoTime();
+            long elapsed = now - start;
+            if (elapsed >= 1_000_000_000L) {
+                averageUPS = updates * 1_000_000_000d / elapsed;
+                averageFPS = frames * 1_000_000_000d / elapsed;
+                start = now;
+                updates = 0;
+                frames = 0;
+            }
+            nextTick += TICK_NANOS;
+            long delay = nextTick - now;
+            if (delay > 0) {
                 try {
-                    sleep(sleepTime);
+                    Thread.sleep(delay / 1_000_000L, (int) (delay % 1_000_000L));
                 } catch (InterruptedException e) {
-                    e.printStackTrace();
+                    Thread.currentThread().interrupt();
+                    return;
                 }
-            }
-
-            // Skip frames to keep up with target UPS
-            while(sleepTime < 0 && updateCount < MAX_UPS-1) {
-                game.update();
-                updateCount++;
-                elapsedTime = System.currentTimeMillis() - startTime;
-                sleepTime = (long) (updateCount*UPS_PERIOD - elapsedTime);
-            }
-
-            // Calculate average UPS and FPS
-            elapsedTime = System.currentTimeMillis() - startTime;
-            if(elapsedTime >= 1000) {
-                averageUPS = updateCount / (1E-3 * elapsedTime);
-                averageFPS = frameCount / (1E-3 * elapsedTime);
-                updateCount = 0;
-                frameCount = 0;
-                startTime = System.currentTimeMillis();
+            } else {
+                // Reset the schedule if rendering ran long rather than replaying stale ticks.
+                nextTick = now;
             }
         }
     }
 
-    public void stopLoop() {
-        Log.d("GameLoop.java", "stopLoop()");
-        isRunning = false;
+    private boolean drawFrame() {
+        Canvas canvas;
         try {
-            join();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
+            canvas = surfaceHolder.lockCanvas();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        if (canvas == null) {
+            return false;
+        }
+        boolean posted = true;
+        try {
+            game.draw(canvas);
+        } finally {
+            try {
+                surfaceHolder.unlockCanvasAndPost(canvas);
+            } catch (IllegalArgumentException e) {
+                posted = false;
+            }
+        }
+        return posted;
+    }
+
+    public void stopLoop() {
+        running = false;
+        interrupt();
+        boolean interrupted = false;
+        while (isAlive()) {
+            try {
+                join();
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 }

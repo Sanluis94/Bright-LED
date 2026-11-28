@@ -75,6 +75,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onResume() {
         Log.d("MainActivity.java", "onResume()");
         super.onResume();
+        game.resume();
         if (sensor != null) {
             sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
         }
