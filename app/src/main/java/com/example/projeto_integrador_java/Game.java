@@ -154,10 +154,6 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     public void draw(Canvas canvas) {
         super.draw(canvas);
 
-        if (player.getHealthPoint() <= 0) {
-            gameOver.draw(canvas);
-        }
-
         // Draw Tilemap
         tilemap.draw(canvas, gameDisplay);
 
@@ -188,6 +184,8 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
         if (player.getHealthPoint() <= 0) {
             return;
         }
+
+        performance.recordTick();
 
         // Update game state
         joystick.update();

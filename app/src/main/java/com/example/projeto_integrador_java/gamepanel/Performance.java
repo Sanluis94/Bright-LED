@@ -1,7 +1,5 @@
 package com.example.projeto_integrador_java.gamepanel;
 
-import static android.os.SystemClock.currentThreadTimeMillis;
-
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -11,15 +9,19 @@ import androidx.core.content.ContextCompat;
 import com.example.projeto_integrador_java.GameLoop;
 import com.example.projeto_integrador_java.MainActivity;
 import com.example.projeto_integrador_java.R;
-import com.example.projeto_integrador_java.gameobject.Player;
 public class Performance {
     private GameLoop gameLoop;
     private Context context;
     private MainActivity mainActivity;
+    private long runningTicks;
+    private final Paint timerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public Performance(Context context, MainActivity mainActivity) {
         this.context = context;
         this.mainActivity = mainActivity;
+        timerPaint.setColor(ContextCompat.getColor(context, R.color.red));
+        timerPaint.setTextSize(48);
+        timerPaint.setTextAlign(Paint.Align.RIGHT);
     }
 
     public void setGameLoop(GameLoop gameLoop) {
@@ -60,20 +62,12 @@ public class Performance {
 
     }
 
-    private int getSecondsText() {
-
-        int seconds = (int) ((currentThreadTimeMillis())*0.001);
-        return seconds;
+    public void recordTick() {
+        runningTicks++;
     }
 
-
     public void drawTimer(Canvas canvas) {
-            String timer = String.valueOf(getSecondsText());
-            Paint paint = new Paint();
-            int color = ContextCompat.getColor(context, R.color.red);
-            paint.setColor(color);
-            paint.setTextSize(60);
-            canvas.drawText("Timer: " + timer, 1000, 100, paint);
-
+        long seconds = runningTicks / (long) GameLoop.MAX_UPS;
+        canvas.drawText("Timer: " + seconds, canvas.getWidth() - 24f, 60f, timerPaint);
     }
 }
