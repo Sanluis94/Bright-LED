@@ -20,10 +20,9 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private Game game;
 
-    Sensor sensor;
-    SensorManager sensorManager;
-
-    double sensorValues;
+    private Sensor sensor;
+    private SensorManager sensorManager;
+    private volatile double sensorValues;
 
     private Button botaoInicio;
     private Button comoJogar;
@@ -34,13 +33,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        sensorManager = (SensorManager)getSystemService(Context.SENSOR_SERVICE);
-        sensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
-
-        if (sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT) != null) {
-            sensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
-        } else {
-            Toast.makeText(this, "Este sensor não existe neste dispositivo", Toast.LENGTH_SHORT).show();
+        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        sensor = sensorManager == null ? null : sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+        if (sensor == null) {
+            Toast.makeText(this, "Sensor de luz indisponível.", Toast.LENGTH_SHORT).show();
         }
 
         // Set content view to game, so that objects in the Game class can be rendered to the screen
@@ -79,7 +75,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onResume() {
         Log.d("MainActivity.java", "onResume()");
         super.onResume();
-        sensorManager.registerListener(this,sensor,SensorManager.SENSOR_DELAY_NORMAL);
+        if (sensor != null) {
+            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+        }
     }
 
     @Override
@@ -87,7 +85,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         Log.d("MainActivity.java", "onPause()");
         game.pause();
         super.onPause();
-        sensorManager.unregisterListener(this);
+        if (sensor != null) {
+            sensorManager.unregisterListener(this);
+        }
     }
 
     @Override
@@ -111,7 +111,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     public void onSensorChanged(SensorEvent event) {
 
-        sensorValues = (double)event.values[0];
+        if (event.values.length > 0) {
+            sensorValues = event.values[0];
+        }
 
     }
 
