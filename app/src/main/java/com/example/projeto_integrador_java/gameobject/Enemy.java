@@ -18,12 +18,8 @@ public class Enemy extends Circle {
 
     private static final double SPEED_PIXELS_PER_SECOND = Player.SPEED_PIXELS_PER_SECOND*0.6;
     private static final double MAX_SPEED = SPEED_PIXELS_PER_SECOND / GameLoop.MAX_UPS;
-    private static final double SPAWNS_PER_MINUTE = 20;
-    private static final double SPAWNS_PER_SECOND = SPAWNS_PER_MINUTE/60.0;
-    private static final double UPDATES_PER_SPAWN = GameLoop.MAX_UPS/SPAWNS_PER_SECOND;
     float X;
     float Y;
-    private static double updatesUntilNextSpawn = UPDATES_PER_SPAWN;
     private Player player;
     private Sprite sprite;
 
@@ -47,21 +43,6 @@ public class Enemy extends Circle {
         );
         this.player = player;
         this.sprite = sprite;
-    }
-
-    /**
-     * readyToSpawn checks if a new enemy should spawn, according to the decided number of spawns
-     * per minute (see SPAWNS_PER_MINUTE at top)
-     * @return
-     */
-    public static boolean readyToSpawn() {
-        if (updatesUntilNextSpawn <= 0) {
-            updatesUntilNextSpawn += UPDATES_PER_SPAWN;
-            return true;
-        } else {
-            updatesUntilNextSpawn --;
-            return false;
-        }
     }
 
     public void update() {

@@ -34,6 +34,7 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     private List<Enemy> enemyList = new ArrayList<Enemy>();
     private List<Spell> spellList = new ArrayList<Spell>();
     private final AtomicInteger pendingSpells = new AtomicInteger();
+    private final SpawnCadence spawnCadence = new SpawnCadence((int) (3 * GameLoop.MAX_UPS));
     private boolean gameOverPosted;
     private Performance performance;
     private GameDisplay gameDisplay;
@@ -173,7 +174,7 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
         player.update();
 
         // Spawn enemy
-        if(Enemy.readyToSpawn()) {
+        if (spawnCadence.advance()) {
             enemyList.add(new Enemy(getContext(), player, spriteSheet.getEnemySprite()));
             enemyList.add(new Enemy(getContext(), player, spriteSheet.getCapacitorSprite()));
         }
