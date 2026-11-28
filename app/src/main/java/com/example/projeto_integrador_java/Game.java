@@ -1,9 +1,6 @@
 package com.example.projeto_integrador_java;
 
-import android.app.Activity;
 import android.graphics.Canvas;
-import android.util.DisplayMetrics;
-import android.util.Log;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -54,7 +51,8 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
         this.mainActivity = mainActivity;
 
         // Initialize game panels
-        joystick = new Joystick(275, 700, 70, 40);
+        float density = getResources().getDisplayMetrics().density;
+        joystick = new Joystick(0, 0, Math.round(42 * density), Math.round(24 * density));
 
         // Initialize game objects
         spriteSheet = new SpriteSheet(mainActivity);
@@ -62,11 +60,6 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
         player = new Player(mainActivity, joystick, 2*500, 500, 32, animator,mainActivity);
 
         performance = new Performance(mainActivity, mainActivity);
-
-        // Initialize display and center it around the player
-        DisplayMetrics displayMetrics = new DisplayMetrics();
-        ((Activity) getContext()).getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
-        gameDisplay = new GameDisplay(displayMetrics.widthPixels, displayMetrics.heightPixels, player);
 
         // Initialize Tilemap
         tilemap = new Tilemap(spriteSheet);
@@ -115,14 +108,22 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
 
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
-        Log.d("Game.java", "surfaceCreated()");
-        surfaceAvailable = true;
-        startLoopIfReady();
+        // Wait for surfaceChanged to initialize the actual drawable dimensions.
     }
 
     @Override
     public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-        Log.d("Game.java", "surfaceChanged()");
+        stopLoop();
+        clearInput();
+        surfaceAvailable = width > 0 && height > 0;
+        if (surfaceAvailable) {
+            gameDisplay = new GameDisplay(width, height, player);
+            int radius = joystick.getOuterCircleRadius();
+            int inset = Math.round(18 * getResources().getDisplayMetrics().density);
+            joystick.placeAt(Math.min(radius + inset, width / 2),
+                    Math.max(height - radius - inset, height / 2));
+            startLoopIfReady();
+        }
     }
 
     @Override
@@ -135,6 +136,9 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     @Override
     public void draw(Canvas canvas) {
         super.draw(canvas);
+        if (gameDisplay == null) {
+            return;
+        }
 
         // Draw Tilemap
         tilemap.draw(canvas, gameDisplay);

@@ -18,6 +18,13 @@ public class Joystick {
     private Paint outerCirclePaint;
     private volatile JoystickVector actuator = JoystickVector.ZERO;
 
+    public void placeAt(int x, int y) {
+        outerCircleCenterPositionX = x;
+        outerCircleCenterPositionY = y;
+        innerCircleCenterPositionX = x;
+        innerCircleCenterPositionY = y;
+    }
+
     public Joystick(int centerPositionX, int centerPositionY, int outerCircleRadius, int innerCircleRadius) {
         
         // Outer and inner circle make up the joystick
@@ -72,6 +79,8 @@ public class Joystick {
         actuator = JoystickVector.fromOffset(touchPositionX - outerCircleCenterPositionX,
                 touchPositionY - outerCircleCenterPositionY, outerCircleRadius);
     }
+
+    public int getOuterCircleRadius() { return outerCircleRadius; }
 
     public boolean isPressed(double touchPositionX, double touchPositionY) {
         return Math.hypot(outerCircleCenterPositionX - touchPositionX,
