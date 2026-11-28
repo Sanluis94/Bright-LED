@@ -1,31 +1,16 @@
 package com.example.projeto_integrador_java;
 
 import android.app.Activity;
-import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.util.DisplayMetrics;
 import android.util.Log;
-import android.view.Display;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import com.example.projeto_integrador_java.gameobject.Circle;
 import com.example.projeto_integrador_java.gameobject.Enemy;
 import com.example.projeto_integrador_java.gameobject.Player;
 import com.example.projeto_integrador_java.gameobject.Spell;
-import com.example.projeto_integrador_java.gamepanel.GameOver;
-import com.example.projeto_integrador_java.gamepanel.Joystick;
-import com.example.projeto_integrador_java.gamepanel.Performance;
-import com.example.projeto_integrador_java.graphics.Animator;
-import com.example.projeto_integrador_java.graphics.SpriteSheet;
-import com.example.projeto_integrador_java.map.Tilemap;
-import com.example.projeto_integrador_java.gameobject.Enemy;
-import com.example.projeto_integrador_java.gameobject.Player;
-import com.example.projeto_integrador_java.gameobject.Spell;
-import com.example.projeto_integrador_java.gamepanel.GameOver;
 import com.example.projeto_integrador_java.gamepanel.Joystick;
 import com.example.projeto_integrador_java.gamepanel.Performance;
 import com.example.projeto_integrador_java.graphics.Animator;
@@ -52,15 +37,15 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
     private List<Enemy> enemyList = new ArrayList<Enemy>();
     private List<Spell> spellList = new ArrayList<Spell>();
     private final AtomicInteger pendingSpells = new AtomicInteger();
-    private GameOver gameOver;
+    private boolean gameOverPosted;
     private Performance performance;
     private GameDisplay gameDisplay;
     private MainActivity mainActivity;
 
     private SpriteSheet spriteSheet;
 
-    public Game(Context context, MainActivity mainActivity) {
-        super(context);
+    public Game(MainActivity mainActivity) {
+        super(mainActivity);
 
         // Get surface holder and add callback
         SurfaceHolder surfaceHolder = getHolder();
@@ -69,15 +54,14 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
         this.mainActivity = mainActivity;
 
         // Initialize game panels
-        gameOver = new GameOver(context);
         joystick = new Joystick(275, 700, 70, 40);
 
         // Initialize game objects
-        spriteSheet = new SpriteSheet(context);
+        spriteSheet = new SpriteSheet(mainActivity);
         Animator animator = new Animator(spriteSheet.getPlayerSpriteArray());
-        player = new Player(context, joystick, 2*500, 500, 32, animator,mainActivity);
+        player = new Player(mainActivity, joystick, 2*500, 500, 32, animator,mainActivity);
 
-        performance = new Performance(context, mainActivity);
+        performance = new Performance(mainActivity, mainActivity);
 
         // Initialize display and center it around the player
         DisplayMetrics displayMetrics = new DisplayMetrics();
@@ -92,8 +76,6 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        gameOver.handleTouchEvent(event);
-
         int actionIndex = event.getActionIndex();
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -173,15 +155,10 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
         joystick.draw(canvas);
         performance.draw(canvas);
 
-        // Draw Game over if the player is dead
-        if (player.getHealthPoint() <= 0) {
-            gameOver.draw(canvas);
-        }
     }
 
     public void update() {
-        // Stop updating the game if the player is dead
-        if (player.getHealthPoint() <= 0) {
+        if (gameOverPosted) {
             return;
         }
 
@@ -220,6 +197,12 @@ public class Game extends SurfaceView implements SurfaceHolder.Callback {
                 // Remove enemy if it collides with the player
                 iteratorEnemy.remove();
                 player.setHealthPoint(player.getHealthPoint() - 1);
+                if (player.getHealthPoint() <= 0) {
+                    gameOverPosted = true;
+                    long seconds = performance.getElapsedSeconds();
+                    post(() -> mainActivity.showGameOver(this, seconds));
+                    return;
+                }
                 continue;
             }
 

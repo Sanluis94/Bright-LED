@@ -66,8 +66,11 @@ public class Performance {
         runningTicks++;
     }
 
+    public long getElapsedSeconds() {
+        return runningTicks / (long) GameLoop.MAX_UPS;
+    }
+
     public void drawTimer(Canvas canvas) {
-        long seconds = runningTicks / (long) GameLoop.MAX_UPS;
-        canvas.drawText("Timer: " + seconds, canvas.getWidth() - 24f, 60f, timerPaint);
+        canvas.drawText("Timer: " + getElapsedSeconds(), canvas.getWidth() - 24f, 60f, timerPaint);
     }
 }

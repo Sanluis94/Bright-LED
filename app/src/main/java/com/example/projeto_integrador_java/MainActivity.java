@@ -8,123 +8,99 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.View;
-import android.widget.Button;
-import android.widget.Toast;
+import android.widget.TextView;
 
-/**
- * MainActivity is the entry point to our application.
- */
 public class MainActivity extends Activity implements SensorEventListener {
-
     private Game game;
-
-    private Sensor sensor;
+    private Sensor lightSensor;
     private SensorManager sensorManager;
-    private volatile double sensorValues;
-
-    private Button botaoInicio;
-    private Button comoJogar;
+    private volatile double ambientLux;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        Log.d("MainActivity.java", "onCreate()");
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-        sensor = sensorManager == null ? null : sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
-        if (sensor == null) {
-            Toast.makeText(this, "Sensor de luz indisponível.", Toast.LENGTH_SHORT).show();
-        }
-
-        // Set content view to game, so that objects in the Game class can be rendered to the screen
-        game = new Game(this,this);
-
-        botaoInicio = findViewById(R.id.botaoInicio);
-        comoJogar = findViewById(R.id.comojogar);
-
-        botaoInicio.setOnClickListener(new View.OnClickListener() {
-
-            @Override
-            public void onClick(View view) {
-
-                setContentView(game);
-
-            }
-        });
-
-        comoJogar.setOnClickListener((new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-
-                Intent intent = new Intent(MainActivity.this, howplay.class);
-                startActivity(intent);
-            }
-        }));
+        lightSensor = sensorManager == null ? null : sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+        showMenu();
     }
 
-    @Override
-    protected void onStart() {
-        Log.d("MainActivity.java", "onStart()");
-        super.onStart();
+    private void showMenu() {
+        closeGame();
+        setContentView(R.layout.activity_main);
+        findViewById(R.id.botaoInicio).setOnClickListener(view -> startGame());
+        findViewById(R.id.comojogar).setOnClickListener(view ->
+                startActivity(new Intent(this, howplay.class)));
+    }
+
+    private void startGame() {
+        closeGame();
+        game = new Game(this);
+        setContentView(game);
+        game.resume();
+    }
+
+    void showGameOver(Game finishedGame, long seconds) {
+        if (game != finishedGame || isFinishing()) {
+            return;
+        }
+        closeGame();
+        setContentView(R.layout.activity_game_over);
+        TextView summary = findViewById(R.id.round_summary);
+        summary.setText(getString(R.string.round_summary, seconds));
+        findViewById(R.id.play_again).setOnClickListener(view -> startGame());
+        findViewById(R.id.return_to_menu).setOnClickListener(view -> showMenu());
+        findViewById(R.id.game_over_title).announceForAccessibility(getString(R.string.game_over_title));
+    }
+
+    private void closeGame() {
+        if (game != null) {
+            game.pause();
+            game = null;
+        }
     }
 
     @Override
     protected void onResume() {
-        Log.d("MainActivity.java", "onResume()");
         super.onResume();
-        game.resume();
-        if (sensor != null) {
-            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+        if (game != null) {
+            game.resume();
+        }
+        if (lightSensor != null) {
+            sensorManager.registerListener(this, lightSensor, SensorManager.SENSOR_DELAY_NORMAL);
         }
     }
 
     @Override
     protected void onPause() {
-        Log.d("MainActivity.java", "onPause()");
-        game.pause();
-        super.onPause();
-        if (sensor != null) {
+        if (game != null) {
+            game.pause();
+        }
+        if (lightSensor != null) {
             sensorManager.unregisterListener(this);
         }
-    }
-
-    @Override
-    protected void onStop() {
-        Log.d("MainActivity.java", "onStop()");
-        super.onStop();
-    }
-
-    @Override
-    protected void onDestroy() {
-        Log.d("MainActivity.java", "onDestroy()");
-        super.onDestroy();
+        super.onPause();
     }
 
     @Override
     public void onBackPressed() {
-        // Comment out "super.onBackPressed()" to disable button
-        //super.onBackPressed();
+        if (game != null || findViewById(R.id.game_over_title) != null) {
+            showMenu();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-
         if (event.values.length > 0) {
-            sensorValues = event.values[0];
+            ambientLux = event.values[0];
         }
-
     }
 
     @Override
-    public void onAccuracyChanged(Sensor sensor, int i) {
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
-    }
-    public double getSensorValues(){
-
-        return sensorValues;
-
+    public double getSensorValues() {
+        return ambientLux;
     }
 }

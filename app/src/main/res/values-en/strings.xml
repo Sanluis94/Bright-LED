@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_over_title">Game over</string>
+    <string name="round_summary">Time played: %1$d s</string>
+    <string name="play_again">Play again</string>
+    <string name="return_to_menu">Return to menu</string>
+</resources>
