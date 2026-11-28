@@ -25,42 +25,42 @@
         <activity
             android:name=".howplay"
             android:screenOrientation = "landscape"
-            android:exported="true">
+            android:exported="false">
         </activity>
         <activity
             android:name=".resistor"
             android:screenOrientation= "landscape"
-            android:exported="true">
+            android:exported="false">
         </activity>
 
         <activity
             android:name=".tutorial"
             android:screenOrientation="landscape"
-            android:exported="true">
+            android:exported="false">
         </activity>
 
         <activity
             android:name=".led"
             android:screenOrientation="landscape"
-            android:exported="true">
+            android:exported="false">
         </activity>
 
         <activity
             android:name=".capacitor"
             android:screenOrientation="landscape"
-            android:exported="true">
+            android:exported="false">
         </activity>
 
         <activity
             android:name=".jumper"
             android:screenOrientation="landscape"
-            android:exported="true">
+            android:exported="false">
         </activity>
 
         <activity
             android:name=".circuito"
             android:screenOrientation="landscape"
-            android:exported="true">
+            android:exported="false">
         </activity>
     </application>
 
